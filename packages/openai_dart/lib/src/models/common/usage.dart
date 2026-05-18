@@ -29,11 +29,18 @@ class Usage {
   });
 
   /// Creates a [Usage] from JSON.
+  ///
+  /// `prompt_tokens` and `total_tokens` are tolerant to missing/null
+  /// values (default 0). Some OpenAI-compatible providers (e.g.,
+  /// MiniMax) emit partial usage blocks mid-stream like
+  /// `{"total_tokens":0,"total_characters":0}` without
+  /// `prompt_tokens`. A strict non-nullable cast throws TypeError
+  /// and blows up the whole stream.
   factory Usage.fromJson(Map<String, dynamic> json) {
     return Usage(
-      promptTokens: json['prompt_tokens'] as int,
+      promptTokens: (json['prompt_tokens'] as int?) ?? 0,
       completionTokens: json['completion_tokens'] as int?,
-      totalTokens: json['total_tokens'] as int,
+      totalTokens: (json['total_tokens'] as int?) ?? 0,
       promptTokensDetails: json['prompt_tokens_details'] != null
           ? PromptTokensDetails.fromJson(
               json['prompt_tokens_details'] as Map<String, dynamic>,
