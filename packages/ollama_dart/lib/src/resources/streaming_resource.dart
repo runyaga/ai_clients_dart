@@ -106,25 +106,18 @@ mixin StreamingResource on ResourceBase {
     };
   }
 
-  /// Applies logging to a request by adding a request ID.
+  /// Applies logging to a request. The X-Request-ID header is NOT
+  /// added to the outgoing request — only used for local log
+  /// correlation. See logging_interceptor.dart for the rationale.
+  /// Upstream: github.com/davidmigloz/ai_clients_dart/issues/225
   http.Request _applyLoggingToRequest(http.Request request) {
-    if (!request.headers.containsKey('X-Request-ID')) {
-      final requestId = generateRequestId();
-      final updatedRequest = http.Request(request.method, request.url)
-        ..headers.addAll(request.headers)
-        ..headers['X-Request-ID'] = requestId
-        ..bodyBytes = request.bodyBytes
-        ..encoding = request.encoding;
-
-      if (config.logLevel.value <= Level.INFO.value) {
-        Logger(
-          'Ollama.HTTP',
-        ).info('REQUEST [$requestId] ${request.method} ${request.url}');
-      }
-
-      return updatedRequest;
+    if (config.logLevel.value <= Level.INFO.value) {
+      final requestId =
+          request.headers['X-Request-ID'] ?? generateRequestId();
+      Logger(
+        'Ollama.HTTP',
+      ).info('REQUEST [$requestId] ${request.method} ${request.url}');
     }
-
     return request;
   }
 
