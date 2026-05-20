@@ -66,32 +66,24 @@ class LoggingInterceptor implements Interceptor {
     }
   }
 
-  /// Ensures request has X-Request-ID header.
+  /// Returns the request unchanged. The X-Request-ID header is NOT
+  /// added to the outgoing request.
+  ///
+  /// **Why:** Ollama's CORS allow-headers list does not include
+  /// `X-Request-ID`. Adding it causes browser-origin requests (e.g.
+  /// from WASM via `BrowserClient`) to fail the CORS preflight with:
+  ///   "Request header field x-request-id is not allowed by
+  ///    Access-Control-Allow-Headers in preflight response."
+  ///
+  /// The `requestId` is still used for client-side log correlation
+  /// (see `_logRequest` / `_logResponse` / `_logError`) — it just
+  /// isn't transmitted to the server.
+  ///
+  /// Upstream issue: github.com/davidmigloz/ai_clients_dart/issues/225
   http.BaseRequest _ensureRequestId(
     http.BaseRequest original,
     String requestId,
   ) {
-    if (original.headers.containsKey('X-Request-ID')) {
-      return original;
-    }
-
-    if (original is http.Request) {
-      final copy = http.Request(original.method, original.url)
-        ..headers.addAll(original.headers)
-        ..headers['X-Request-ID'] = requestId
-        ..followRedirects = original.followRedirects
-        ..maxRedirects = original.maxRedirects
-        ..persistentConnection = original.persistentConnection;
-
-      if (original.body.isNotEmpty) {
-        copy.body = original.body;
-      }
-
-      return copy;
-    }
-
-    // For other request types, try to add header directly
-    original.headers['X-Request-ID'] = requestId;
     return original;
   }
 
